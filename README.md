@@ -37,7 +37,7 @@ Workout apps love feeds, coaches and subscriptions. In the gym you need three th
 - Each lift has records, a strength chart and what your max means for 3, 5, 8 and 10 reps
 - Sets per muscle over four weeks, workouts per week, body weight
 - A plate calculator, kilograms or pounds, and any bar weight
-- 45 built-in exercises, plus your own
+- 48 built-in exercises, plus your own
 - CSV export, backup and restore, light and dark themes
 
 ## Screenshots
