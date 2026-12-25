@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadBar, oneRep, show, toKg, historyOf, records, advise, warmups, volume } from '../js/lifts.js';
-import { emptyState, makeRoutine, startWorkout, finishWorkout, nextRoutine, weeksInRow, muscleSets, toCsv, STARTERS, exercise, EXERCISES, makeItem, addMeasures, measureTrends, showLength, migrate } from '../js/gym.js';
+import { emptyState, makeRoutine, startWorkout, finishWorkout, nextRoutine, weeksInRow, muscleSets, toCsv, STARTERS, exercise, EXERCISES, makeItem, addMeasures, measureTrends, showLength, migrate, addExample, hasExample, dropExample } from '../js/gym.js';
 
 const set = (kg, reps, o = {}) => ({ kg, reps, done: true, warm: false, ...o });
 const wk = (day, sets, ex = 'back-squat', o = {}) => ({ id: day, name: 'W', start: new Date(`${day}T10:00`).getTime(), end: 0, items: [{ ex, sets }], ...o });
@@ -90,4 +90,10 @@ test('every exercise id is unique and starters use real ones', () => {
 test('measurements: one a day per part, with the change since the first', () => {
   const s = emptyState(); addMeasures(s, '2026-01-10', { waist: 90, arm: 35 }); addMeasures(s, '2026-02-10', { waist: 88 }); addMeasures(s, '2026-02-10', { waist: 87, nose: 5, hips: 0 });
   const t = measureTrends(s); assert.deepEqual(t.map((x) => [x.part, x.last.cm, x.change]), [['waist', 87, -3], ['arm', 35, null]]); assert.equal(showLength(91.44, 'lb'), 36); assert.equal(showLength(87.25, 'kg'), 87.3); assert.deepEqual(migrate({ v: 1 }).measures, []);
+});
+
+test('the example fills in around your own training and comes out cleanly', () => {
+  const s = emptyState(); s.routines = STARTERS.map(makeRoutine); const mine = wk('2026-05-01', [set(100, 5)]); s.workouts.push(mine); s.weights.push({ day: '2026-06-29', kg: 80 }); const before = structuredClone(s);
+  addExample(s, new Date('2026-06-30T12:00').getTime()); assert.ok(hasExample(s) && s.workouts.length > 25); assert.ok(s.workouts.every((w, i, l) => !i || l[i - 1].start <= w.start)); assert.equal(s.weights.filter((x) => x.day === '2026-06-29').length, 1); assert.ok(s.workouts.every((w) => w.items.every((i) => exercise(s, i.ex).name !== 'Deleted exercise')));
+  dropExample(s); assert.deepEqual(s, before); const lb = emptyState(); lb.settings.unit = 'lb'; addExample(lb); assert.ok(lb.workouts.flatMap((w) => w.items).flatMap((i) => i.sets).every((x) => Math.abs(show(x.kg, 'lb') % 5) < 0.02 || Math.abs((show(x.kg, 'lb') % 5) - 5) < 0.02));
 });

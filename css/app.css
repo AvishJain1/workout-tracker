@@ -147,3 +147,5 @@ h1 { font: 900 44px/1 var(--font); font-stretch: 118%; letter-spacing: -.035em; 
 
 .sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; margin-top: 14px; } .sizes button { border: 1px solid var(--line-2); border-radius: var(--r-btn); background: none; text-align: left; padding: 10px 12px; } .sizes button:hover { background: var(--hover); } .sizes span, .sizes b, .sizes small { display: block; } .sizes b { font-size: 22px; line-height: 1.25; } .sizes small { color: var(--ink-2); font-size: 14px; }
 .sizelog div { display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--line); padding: 4px 0; } .sizelog time { flex: 1; }
+
+.eg { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin: 14px 0; border: 1px solid var(--line-2); border-radius: 8px; }

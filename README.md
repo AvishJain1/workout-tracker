@@ -51,6 +51,19 @@ Workout apps love feeds, coaches and subscriptions. In the gym you need three th
 <img src="docs/screenshots/phone-train.png" width="200" alt="The next routine on a phone">
 <img src="docs/screenshots/phone-live.png" width="200" alt="Logging sets on a phone">
 
+## Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| `1` `2` `3` | Train, History, Lifts |
+| `S` | Start the next workout, or carry on with this one |
+| `P` | Plate calculator |
+| `Enter` | In a workout, tick off a set and move to the next |
+| `A` | In a workout, add an exercise |
+| `R` | In a workout, skip the rest |
+
+To see it full of data, press **Fill with example workouts** on the first screen. One press takes them out again.
+
 ## How it's built
 
 Plain HTML, CSS and JavaScript modules, with no framework, build step or dependencies.

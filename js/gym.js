@@ -54,6 +54,21 @@ export function finishWorkout(s, now = Date.now()) {
   s.workouts.sort((x, y) => x.start - y.start);
   return w;
 }
+/** Twelve weeks of made-up training, so the charts have something to show. Everything added is marked `sample`. */
+export function addExample(s, now = Date.now()) {
+  const D = 864e5; const base = { 'back-squat': 60, 'bench-press': 45, 'barbell-row': 40, 'hanging-leg-raise': 0, deadlift: 80, 'overhead-press': 30, 'chin-up': 0, 'split-squat': 12 }; const add = []; let n = 0;
+  const load = (ex, up) => { if (!base[ex]) return 0; const kg = base[ex] + (ex === 'split-squat' ? Math.floor(up / 5) * 2 : ex === 'overhead-press' || ex === 'bench-press' ? Math.floor(up / 5) * 2.5 : up); return s.settings.unit === 'lb' ? toKg(Math.round(show(kg, 'lb') / 5) * 5, 'lb') : kg; };
+  for (let d = 82; d >= 2; d -= n % 3 === 2 ? 3 : 2) {
+    n += 1; if (n % 11 === 8) continue;
+    const plan = STARTERS[n % 2]; const mine = s.routines.find((r) => r.name === plan.name); const start = new Date(now - d * D).setHours(18, 5, 0, 0); const up = Math.floor(n / 4) * 2.5;
+    add.push({ id: uid(), sample: true, name: plan.name, routine: mine?.id || null, start, end: start + (48 + ((n * 7) % 19)) * 6e4, items: plan.items.map((p) => ({ ex: p.ex, sets: Array.from({ length: p.sets }, (_, k) => ({ kg: load(p.ex, up), reps: Math.max(1, p.max - (n % 5 === 3 && k === p.sets - 1 ? 1 : 0)), warm: false, done: true, ...(k === 0 && up > 0 && n % 4 < 2 && ['back-squat', 'deadlift'].includes(p.ex) ? { pr: 'heaviest' } : {}) })) })) });
+  }
+  s.workouts = [...s.workouts, ...add].sort((a, b) => a.start - b.start); const day = (d) => toKey(new Date(now - d * D));
+  [70, 56, 42, 28, 14, 1].forEach((d, i) => { if (!s.weights.some((x) => x.day === day(d))) s.weights.push({ day: day(d), kg: 74 + i * 0.3 + (i % 2) * 0.4, sample: true }); });
+  [70, 40, 5].forEach((d, i) => { for (const [part, cm] of [['waist', 88 - i], ['chest', 101 + i * 0.6], ['arm', 35 + i * 0.4]]) if (!s.measures.some((x) => x.day === day(d) && x.part === part)) s.measures.push({ day: day(d), part, cm, sample: true }); });
+}
+export const hasExample = (s) => [s.workouts, s.weights, s.measures].some((l) => l.some((x) => x.sample));
+export function dropExample(s) { for (const k of ['workouts', 'weights', 'measures']) s[k] = s[k].filter((x) => !x.sample); }
 /** The routine to do next: the one after the last one done, going round. */
 export function nextRoutine(s) {
   if (!s.routines.length) return null;

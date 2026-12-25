@@ -1,9 +1,9 @@
-import { $, $$, h, render, icon, toast, sheet, confirmSheet, promptSheet, menu, download, pickFiles, applyTheme, segmented, registerServiceWorker } from './ui.js';
+import { $, $$, h, render, icon, toast, sheet, confirmSheet, promptSheet, menu, download, pickFiles, applyTheme, segmented, isTyping, registerServiceWorker } from './ui.js';
 import { createStore } from './store.js';
 import { chart } from './charts.js';
 import { uid, toKey, todayKey, prettyDate, fromKey, fmtClock, fmtMinutes } from './dates.js';
 import { show, toKg, fmt, PLATES, loadBar, historyOf, bests, records, volume, setCount, warmups } from './lifts.js';
-import { EXERCISES, MUSCLES, KINDS, STARTERS, COLORS, emptyState, migrate, makeRoutine, exercise, stepFor, makeItem, startWorkout, finishWorkout, nextRoutine, weeksInRow, perWeek, muscleSets, toCsv, PARTS, lengthUnit, showLength, addMeasures, measureTrends } from './gym.js';
+import { EXERCISES, MUSCLES, KINDS, STARTERS, COLORS, emptyState, migrate, makeRoutine, exercise, stepFor, makeItem, startWorkout, finishWorkout, nextRoutine, weeksInRow, perWeek, muscleSets, toCsv, addExample, hasExample, dropExample, PARTS, lengthUnit, showLength, addMeasures, measureTrends } from './gym.js';
 import { barbell } from './barbell.js';
 
 const first = !localStorage.getItem('hundredweight.v1');
@@ -19,7 +19,7 @@ const day = (t) => prettyDate(toKey(new Date(t)));
 const setText = (x, kind) => (kind === 'body' && !x.kg ? `${x.reps}` : `${show(x.kg, U())} × ${x.reps}`);
 const reps = (p) => (p.min === p.max ? p.min : `${p.min} to ${p.max}`);
 
-const chrome = (at, body) => h`<div class="shell"><header class="top"><a class="brand" href="#/">Hundredweight</a><nav class="nav" aria-label="Sections">${[['', 'Train', 'dumbbell'], ['history', 'History', 'calendar'], ['lifts', 'Lifts', 'trophy']].map(([p, t, i]) => h`<a href="#/${p}" ${p === at ? h`aria-current="page"` : ''}>${icon(i)}${t}</a>`)}</nav><button class="icon-btn" data-do="settings" aria-label="Settings" title="Settings">${icon('gear')}</button></header><main>${body}</main></div>`;
+const chrome = (at, body) => h`<div class="shell"><header class="top"><a class="brand" href="#/">Hundredweight</a><nav class="nav" aria-label="Sections">${[['', 'Train', 'dumbbell'], ['history', 'History', 'calendar'], ['lifts', 'Lifts', 'trophy']].map(([p, t, i]) => h`<a href="#/${p}" ${p === at ? h`aria-current="page"` : ''}>${icon(i)}${t}</a>`)}</nav><button class="icon-btn" data-do="settings" aria-label="Settings" title="Settings">${icon('gear')}</button></header><main>${hasExample(S()) ? h`<div class="eg"><span class="grow">Example workouts are mixed in with yours.</span><button class="btn small" data-do="noexample">Remove them</button></div>` : ''}${body}</main></div>`;
 
 /* ---------- Train ---------- */
 function train() {
@@ -34,7 +34,7 @@ function train() {
     : next ? h`<section class="hero">${lead?.kind === 'barbell' ? barbell(top.sets[0]?.kg || 0, s.settings) : ''}<div class="row wrap" style="margin-top:6px"><div class="grow"><h1>${next.name}</h1><p>${lead ? `Opens with ${lead.name.toLowerCase()}${top.sets[0]?.kg ? ` at ${fmt(top.sets[0].kg, U())}${top.why === 'up' ? ', up from last time' : ''}` : ''}. ` : ''}${thisWeek ? `${plural(thisWeek, 'workout')} this week.` : ''}${weeks > 1 ? ` ${weeks} weeks in a row.` : ''}</p></div><button class="btn primary" style="min-height:58px;padding-inline:32px;font-size:18px" data-start="${next.id}">Start</button></div></section>` : ''}
     <div class="row wrap"><h2 class="grow">Routines</h2><button class="btn small" data-do="open" ${s.active ? 'disabled' : ''}>Open workout</button><button class="btn small" data-do="routine">${icon('plus')}New routine</button></div>
     <div class="routines">${s.routines.map((r) => h`<article class="routine" style="--c:var(--${r.color})"><header><h2>${r.name}</h2><button class="icon-btn" data-rmenu="${r.id}" aria-label="More for ${r.name}">${icon('more')}</button></header><ul>${r.items.map((p) => h`<li><span>${exercise(s, p.ex).name}</span><span class="num">${p.sets} × ${reps(p)}</span></li>`)}</ul><button class="btn" data-start="${r.id}" ${s.active ? 'disabled' : ''}>Start</button></article>`)}</div>
-    ${s.workouts.length ? h`<div class="panel"><h2>Workouts a week</h2><div id="pw"></div></div>` : ''}`));
+    ${s.workouts.length ? h`<div class="panel"><h2>Workouts a week</h2><div id="pw"></div></div>` : h`<p class="muted" style="margin-top:22px">Want to see where this goes? <button class="btn small" data-do="example" style="margin-left:6px">Fill with example workouts</button></p>`}`));
   if ($('#pw')) chart($('#pw'), { rows: perWeek(s.workouts).map((w) => ({ label: fromKey(w.week).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }), tip: `week of ${prettyDate(w.week)}`, value: w.n })), label: 'Workouts in each of the last 12 weeks', whole: true, height: 150 });
 }
 function start(id) {
@@ -192,7 +192,7 @@ function historyPage() {
   const s = S(); const u = U(); const since = Date.now() - 28 * 864e5;
   const m = Object.entries(muscleSets(s, since)); const top = Math.max(1, ...m.map(([, n]) => n));
   render(app, chrome('history', h`<h1 style="margin:18px 0">History</h1>${s.workouts.length ? h`<div class="panel"><h2>Sets per muscle, last 4 weeks</h2><div class="bars">${m.map(([k, n]) => h`<span>${k}</span><i ${n ? '' : 'hidden'} style="width:${(n / top) * 100}%"></i>${n ? '' : h`<span></span>`}<b class="num">${n}</b>`)}</div></div>
-    ${[...s.workouts].reverse().slice(0, 200).map((w) => h`<button class="log" data-w="${w.id}"><div class="row"><b>${w.name}</b><span class="num muted">${day(w.start)}</span></div><p class="num">${w.items.map((it) => exercise(s, it.ex).name).join(', ')}</p><p class="num">${plural(setCount(w), 'set')}, ${Math.round(show(volume(w), u)).toLocaleString()} ${u}, ${fmtMinutes(Math.max(1, (w.end - w.start) / 60000))}${w.items.some((it) => it.sets.some((x) => x.pr)) ? h` <span class="pr">Record</span>` : ''}</p></button>`)}` : h`<p class="muted">Finished workouts appear here.</p>`}`));
+    ${[...s.workouts].reverse().slice(0, 200).map((w) => h`<button class="log" data-w="${w.id}"><div class="row"><b>${w.name}</b><span class="num muted">${day(w.start)}</span></div><p class="num">${w.items.map((it) => exercise(s, it.ex).name).join(', ')}</p><p class="num">${plural(setCount(w), 'set')}, ${Math.round(show(volume(w), u)).toLocaleString()} ${u}, ${fmtMinutes(Math.max(1, (w.end - w.start) / 60000))}${w.items.some((it) => it.sets.some((x) => x.pr)) ? h` <span class="pr">Record</span>` : ''}</p></button>`)}` : h`<p class="muted">Finished workouts appear here.</p><button class="btn small" data-do="example" style="margin-top:12px">Fill with example workouts</button>`}`));
 }
 function liftsPage() {
   const s = S(); const used = [...new Set(s.workouts.flatMap((w) => w.items.map((i) => i.ex)))].map((id) => ({ e: exercise(s, id), hist: historyOf(s.workouts, id) })).filter((x) => x.hist.length).sort((a, b) => b.hist.at(-1).time - a.hist.at(-1).time);
@@ -249,7 +249,7 @@ function platesSheet() {
 }
 function settingsSheet() {
   const s = S().settings;
-  const sh = sheet({ title: 'Settings', body: h`<div class="settings"><div class="setting"><b>Theme</b>${segmented('theme', s.theme, [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}</div><div class="setting"><div><b>Units</b><p>Past workouts convert too.</p></div>${segmented('unit', s.unit, [['kg', 'kg'], ['lb', 'lb']])}</div><div class="setting"><b>Bar weight (<span id="bu">${s.unit}</span>)</b><input type="number" id="bar" min="0" max="100" step="any" value="${s.bar[s.unit]}" style="width:100px"></div><label class="setting"><b>Sound when rest ends</b><input type="checkbox" id="snd" ${s.sound ? 'checked' : ''}></label><div class="setting"><div><b>Export</b><p>Every set as a spreadsheet file.</p></div><button class="btn small" data-x="csv">Export CSV</button></div><div class="setting"><div><b>Backup</b><p>Workouts live only in this browser.</p></div><div class="row"><button class="btn small" data-x="b">Back up</button><button class="btn small" data-x="r">Restore</button></div></div></div>`, onClose: () => route() });
+  const sh = sheet({ title: 'Settings', body: h`<div class="settings"><div class="setting"><b>Theme</b>${segmented('theme', s.theme, [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}</div><div class="setting"><div><b>Units</b><p>Past workouts convert too.</p></div>${segmented('unit', s.unit, [['kg', 'kg'], ['lb', 'lb']])}</div><div class="setting"><b>Bar weight (<span id="bu">${s.unit}</span>)</b><input type="number" id="bar" min="0" max="100" step="any" value="${s.bar[s.unit]}" style="width:100px"></div><label class="setting"><b>Sound when rest ends</b><input type="checkbox" id="snd" ${s.sound ? 'checked' : ''}></label><div class="setting"><div><b>Export</b><p>Every set as a spreadsheet file.</p></div><button class="btn small" data-x="csv">Export CSV</button></div><div class="setting"><div><b>Backup</b><p>Workouts live only in this browser.</p></div><div class="row"><button class="btn small" data-x="b">Back up</button><button class="btn small" data-x="r">Restore</button></div></div><div class="setting"><div><b>Keys</b><p>1, 2 and 3 switch screens, S starts the next workout and P opens the plate calculator. During a workout, Enter ticks off a set, A adds an exercise and R skips the rest.</p></div></div></div>`, onClose: () => route() });
   sh.el.addEventListener('change', (e) => store.update((st) => { if (e.target.id === 'bar') st.settings.bar[st.settings.unit] = Math.min(100, Math.max(0, +e.target.value || 0)); if (e.target.id === 'snd') st.settings.sound = e.target.checked; }));
   sh.el.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-seg]'); const x = e.target.closest('[data-x]')?.dataset.x;
@@ -264,7 +264,7 @@ function settingsSheet() {
 const acts = {
   settings: settingsSheet, routine: () => routineSheet(), plates: platesSheet, finish, open: () => start(null), 'add-live': () => pickExercise(addToLive),
   discard: async () => { if (setCount(S().active) && !await confirmSheet({ title: 'Discard this workout?', text: `${plural(setCount(S().active), 'set')} will be lost.`, action: 'Discard', danger: true })) return; store.update((s) => { s.active = null; }); rest = null; go(''); },
-  measure: measureSheet,
+  measure: measureSheet, example: () => { store.update((s) => addExample(s), 'Example'); route(); undoToast('Example workouts added'); }, noexample: () => { store.update((s) => dropExample(s), 'Remove example'); route(); undoToast('Example workouts removed'); },
   weigh: async () => { const last = [...S().weights].sort((a, b) => (a.day < b.day ? -1 : 1)).at(-1); const v = await promptSheet({ title: 'Body weight', label: `Today, in ${U()}`, type: 'text', value: last ? show(last.kg, U()) : '' }); const n = parseFloat(String(v).replace(',', '.')); if (!(n > 0 && n < 1500)) { if (v) toast('Enter a number'); return; } store.update((s) => { s.weights = s.weights.filter((x) => x.day !== todayKey()); s.weights.push({ day: todayKey(), kg: toKg(n, U()) }); }); route(); },
 };
 app.addEventListener('click', (e) => {
@@ -300,6 +300,26 @@ app.addEventListener('input', (e) => {
   if (bar && next && f === 'kg') render(bar, barbell(next.kg, S().settings));
 });
 app.addEventListener('focusin', (e) => { if (e.target.dataset?.f) e.target.select(); });
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || $('dialog[open]')) return;
+  const training = location.hash === '#/live' && S().active; const box = e.target.dataset?.f ? e.target.dataset : null;
+  // Enter in a weight or reps box ticks that set; anywhere else it ticks the next one.
+  if (e.key === 'Enter' && training && !e.target.closest('button, a')) {
+    e.preventDefault(); let i = box ? +box.i : S().active.items.findIndex((it) => it.sets.some((x) => !x.done)); const k = box ? +box.k : S().active.items[i]?.sets.findIndex((x) => !x.done);
+    if (i < 0 || S().active.items[i].sets[k].done) return;
+    tickSet(i, k); if (!S().active.items[i].sets[k].done) return;
+    let n = S().active.items[i].sets.findIndex((x) => !x.done); if (n < 0) { i = S().active.items.findIndex((it) => it.sets.some((x) => !x.done)); n = i < 0 ? -1 : S().active.items[i].sets.findIndex((x) => !x.done); }
+    if (box && n >= 0) $(`[data-f="${box.f}"][data-i="${i}"][data-k="${n}"]`)?.focus();
+    return;
+  }
+  if (isTyping(e)) return;
+  const key = e.key.toLowerCase();
+  if ('123'.includes(key)) go(['', 'history', 'lifts'][key - 1]);
+  if (key === 'p') platesSheet();
+  if (key === 's' && !training) { if (S().active) go('live'); else { const r = nextRoutine(S()); if (r) start(r.id); } }
+  if (key === 'a' && training) { e.preventDefault(); pickExercise(addToLive); }
+  if (key === 'r' && training && rest) { rest = null; tick(); }
+});
 document.addEventListener('visibilitychange', () => { if (!document.hidden && location.hash === '#/live') keepAwake(); });
 function route() {
   applyTheme(S().settings.theme);
