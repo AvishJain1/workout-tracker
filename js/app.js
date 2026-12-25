@@ -7,6 +7,8 @@ import { EXERCISES, MUSCLES, KINDS, STARTERS, COLORS, emptyState, migrate, makeR
 import { barbell } from './barbell.js';
 import { createCoach, planText } from './coachroom.js';
 import { nextDay, session, startPlanned, dayOn, loadText, DAYS } from './coach.js';
+import { setupTour, tourRow } from './tour.js';
+import { TOUR } from './steps.js';
 
 const first = !localStorage.getItem('hundredweight.v1');
 const store = createStore({ key: 'hundredweight.v1', empty: emptyState, migrate });
@@ -256,7 +258,7 @@ function platesSheet() {
 }
 function settingsSheet() {
   const s = S().settings;
-  const sh = sheet({ title: 'Settings', body: h`<div class="settings"><div class="setting"><b>Theme</b>${segmented('theme', s.theme, [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}</div><div class="setting"><div><b>Units</b><p>Past workouts convert too.</p></div>${segmented('unit', s.unit, [['kg', 'kg'], ['lb', 'lb']])}</div><div class="setting"><b>Bar weight (<span id="bu">${s.unit}</span>)</b><input type="number" id="bar" min="0" max="100" step="any" value="${s.bar[s.unit]}" style="width:100px"></div><label class="setting"><b>Sound when rest ends</b><input type="checkbox" id="snd" ${s.sound ? 'checked' : ''}></label>${coach.settingsRow()}<div class="setting"><div><b>Export</b><p>Every set as a spreadsheet file.</p></div><button class="btn small" data-x="csv">Export CSV</button></div><div class="setting"><div><b>Backup</b><p>Workouts live only in this browser.</p></div><div class="row"><button class="btn small" data-x="b">Back up</button><button class="btn small" data-x="r">Restore</button></div></div><div class="setting"><div><b>Keys</b><p>1 to 4 switch screens, S starts the next workout and P opens the plate calculator. During a workout, Enter ticks off a set, A adds an exercise and R skips the rest.</p></div></div></div>`, onClose: () => route() });
+  const sh = sheet({ title: 'Settings', body: h`<div class="settings">${tourRow}<div class="setting"><b>Theme</b>${segmented('theme', s.theme, [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}</div><div class="setting"><div><b>Units</b><p>Past workouts convert too.</p></div>${segmented('unit', s.unit, [['kg', 'kg'], ['lb', 'lb']])}</div><div class="setting"><b>Bar weight (<span id="bu">${s.unit}</span>)</b><input type="number" id="bar" min="0" max="100" step="any" value="${s.bar[s.unit]}" style="width:100px"></div><label class="setting"><b>Sound when rest ends</b><input type="checkbox" id="snd" ${s.sound ? 'checked' : ''}></label>${coach.settingsRow()}<div class="setting"><div><b>Export</b><p>Every set as a spreadsheet file.</p></div><button class="btn small" data-x="csv">Export CSV</button></div><div class="setting"><div><b>Backup</b><p>Workouts live only in this browser.</p></div><div class="row"><button class="btn small" data-x="b">Back up</button><button class="btn small" data-x="r">Restore</button></div></div><div class="setting"><div><b>Keys</b><p>1 to 4 switch screens, S starts the next workout and P opens the plate calculator. During a workout, Enter ticks off a set, A adds an exercise and R skips the rest.</p></div></div></div>`, onClose: () => route() });
   coach.wireSettings(sh);
   sh.el.addEventListener('change', (e) => store.update((st) => { if (e.target.id === 'bar') st.settings.bar[st.settings.unit] = Math.min(100, Math.max(0, +e.target.value || 0)); if (e.target.id === 'snd') st.settings.sound = e.target.checked; }));
   sh.el.addEventListener('click', async (e) => {
@@ -340,4 +342,5 @@ addEventListener('popstate', () => { scrollTo(0, 0); route(); });
 addEventListener('store:save-error', () => toast("This browser is out of space, so that wasn't saved. Back up now."));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(S().settings.theme));
 route();
+setupTour(TOUR);
 registerServiceWorker();

@@ -50,6 +50,9 @@ Workout apps love feeds and subscriptions. In the gym you need three things: wha
 - 75 built-in exercises, plus your own
 - CSV export, backup and restore, light and dark themes
 
+
+New here? A guided tour starts the first time you open it, and lives in Settings after that.
+
 ## Screenshots
 
 <img src="docs/screenshots/live.png" width="" alt="A workout in progress with the bar loaded and rest timer running">
