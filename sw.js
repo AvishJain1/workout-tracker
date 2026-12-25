@@ -1,6 +1,6 @@
 // Offline support: cache the whole app on install and serve it from the cache.
 // Change VERSION whenever a file changes, so installed copies pick up the update.
-const VERSION = 'hundredweight-b58b9499';
+const VERSION = 'hundredweight-f7b4793e';
 const PREFIX = 'hundredweight-';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',

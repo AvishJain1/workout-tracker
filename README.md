@@ -34,8 +34,9 @@ Workout apps love feeds, coaches and subscriptions. In the gym you need three th
 - Routines take turns, so the app opens on the next one
 
 **Looking back**
-- Each lift has records, a strength chart and what your max means for 3, 5, 8 and 10 reps
+- Each lift has records, a chart of your estimated one-rep max (1RM) and what it means for 3, 5, 8 and 10 reps
 - Sets per muscle over four weeks, workouts per week, body weight
+- Body measurements, from waist to calf, each with its own chart
 - A plate calculator, kilograms or pounds, and any bar weight
 - 48 built-in exercises, plus your own
 - CSV export, backup and restore, light and dark themes
@@ -44,6 +45,7 @@ Workout apps love feeds, coaches and subscriptions. In the gym you need three th
 
 <img src="docs/screenshots/train.png" width="420" alt="The next routine">
 <img src="docs/screenshots/lift.png" width="420" alt="Strength over time for one lift">
+<img src="docs/screenshots/measure.png" width="420" alt="Waist measurements over time">
 <img src="docs/screenshots/history.png" width="420" alt="Workout history">
 <img src="docs/screenshots/dark.png" width="420" alt="Hundredweight in dark theme">
 <img src="docs/screenshots/phone-train.png" width="200" alt="The next routine on a phone">

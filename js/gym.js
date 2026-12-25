@@ -24,8 +24,8 @@ export const STARTERS = [
 ];
 export const COLORS = ['red', 'blue', 'yellow', 'green', 'black'];
 
-export const emptyState = () => ({ v: 1, routines: [], workouts: [], custom: [], weights: [], active: null, settings: { theme: 'auto', unit: 'kg', sound: true, bar: { kg: 20, lb: 45 } } });
-export function migrate(s) { const e = emptyState(); s.settings = { ...e.settings, ...s.settings }; return s; }
+export const emptyState = () => ({ v: 1, routines: [], workouts: [], custom: [], weights: [], measures: [], active: null, settings: { theme: 'auto', unit: 'kg', sound: true, bar: { kg: 20, lb: 45 } } });
+export function migrate(s) { const e = emptyState(); s.settings = { ...e.settings, ...s.settings }; s.measures ||= []; return s; }
 export const makeRoutine = (r) => ({ id: uid(), name: '', color: 'red', items: [], ...r });
 export const exercise = (s, id) => EXERCISES.find((e) => e.id === id) || s.custom.find((e) => e.id === id) || { id, name: 'Deleted exercise', muscle: 'Core', kind: 'machine' };
 
@@ -77,6 +77,18 @@ export function muscleSets(s, since) {
   const out = Object.fromEntries(MUSCLES.map((m) => [m, 0]));
   for (const w of s.workouts) if (w.start >= since) for (const it of w.items) out[exercise(s, it.ex).muscle] += setCount({ items: [it] });
   return out;
+}
+/* ---------- Body measurements, stored in centimetres ---------- */
+export const PARTS = { waist: 'Waist', chest: 'Chest', shoulders: 'Shoulders', arm: 'Upper arm', hips: 'Hips', thigh: 'Thigh', calf: 'Calf', neck: 'Neck' };
+export const lengthUnit = (unit) => (unit === 'lb' ? 'in' : 'cm');
+export const showLength = (cm, unit) => Number((unit === 'lb' ? cm / 2.54 : cm).toFixed(1));
+/** Save a day's measurements, replacing any already there for the same day and part. */
+export function addMeasures(s, day, values) {
+  for (const [part, cm] of Object.entries(values)) if (PARTS[part] && cm > 0) { s.measures = s.measures.filter((m) => m.day !== day || m.part !== part); s.measures.push({ day, part, cm }); }
+}
+/** Each part with its readings in date order, the latest, and the change since the first. */
+export function measureTrends(s) {
+  return Object.keys(PARTS).map((part) => { const list = s.measures.filter((m) => m.part === part).sort((a, b) => (a.day < b.day ? -1 : 1)); return { part, list, last: list.at(-1), change: list.length > 1 ? list.at(-1).cm - list[0].cm : null }; }).filter((x) => x.last);
 }
 export function toCsv(s) {
   const u = s.settings.unit;

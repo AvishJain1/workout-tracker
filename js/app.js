@@ -3,7 +3,7 @@ import { createStore } from './store.js';
 import { chart } from './charts.js';
 import { uid, toKey, todayKey, prettyDate, fromKey, fmtClock, fmtMinutes } from './dates.js';
 import { show, toKg, fmt, PLATES, loadBar, historyOf, bests, records, volume, setCount, warmups } from './lifts.js';
-import { EXERCISES, MUSCLES, KINDS, STARTERS, COLORS, emptyState, migrate, makeRoutine, exercise, stepFor, makeItem, startWorkout, finishWorkout, nextRoutine, weeksInRow, perWeek, muscleSets, toCsv } from './gym.js';
+import { EXERCISES, MUSCLES, KINDS, STARTERS, COLORS, emptyState, migrate, makeRoutine, exercise, stepFor, makeItem, startWorkout, finishWorkout, nextRoutine, weeksInRow, perWeek, muscleSets, toCsv, PARTS, lengthUnit, showLength, addMeasures, measureTrends } from './gym.js';
 import { barbell } from './barbell.js';
 
 const first = !localStorage.getItem('hundredweight.v1');
@@ -199,8 +199,30 @@ function liftsPage() {
   const bw = [...s.weights].sort((a, b) => (a.day < b.day ? -1 : 1));
   render(app, chrome('lifts', h`<h1 style="margin:18px 0">Lifts</h1>${used.length ? h`<div class="exlist">${used.map(({ e, hist }) => { const b = bests(hist); return h`<button class="ex" data-lift="${e.id}"><span><b>${e.name}</b><small>${plural(hist.length, 'time')}, last ${day(hist.at(-1).time).replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase())}</small></span><span class="r num">${b.top ? fmt(b.top, U()) : `${b.reps} reps`}<small>${b.est ? `est. max ${Math.round(show(b.est, U()))}` : 'best'}</small></span></button>`; })}</div>` : h`<p class="muted">Each lift you log gets its own page with records and a chart.</p>`}
     <div class="panel" style="margin-top:22px"><div class="row"><h2 class="grow" style="margin:0">Body weight</h2><button class="btn small" data-do="weigh">Add today's</button></div>${bw.length > 1 ? h`<div id="bw" style="margin-top:12px"></div>` : bw.length ? h`<p class="num" style="margin-top:8px">${fmt(bw[0].kg, U())}, ${prettyDate(bw[0].day)}</p>` : h`<p class="muted" style="margin-top:8px">Weigh in now and then to see the trend.</p>`}</div>
+    ${measures()}
     <button class="btn" data-do="plates">Plate calculator</button>`));
   if ($('#bw')) dated($('#bw'), bw.map((x) => ({ day: x.day, value: show(x.kg, U()) })), 'Body weight');
+}
+function measures() {
+  const list = measureTrends(S()); const u = U(); const lu = lengthUnit(u);
+  return h`<div class="panel" style="margin-top:22px"><div class="row"><h2 class="grow" style="margin:0">Measurements</h2><button class="btn small" data-do="measure">Add today's</button></div>${list.length ? h`<div class="sizes">${list.map((x) => { const d = x.change == null ? 0 : showLength(x.change, u); return h`<button data-part="${x.part}"><span>${PARTS[x.part]}</span><b class="num">${showLength(x.last.cm, u)} ${lu}</b><small class="num">${x.change == null ? prettyDate(x.last.day) : d ? `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} ${lu}` : 'No change'}</small></button>`; })}</div>` : h`<p class="muted" style="margin-top:8px">Waist, chest, arms and more. Measure every few weeks, at the same time of day.</p>`}</div>`;
+}
+function measureSheet() {
+  const u = U(); const lu = lengthUnit(u); const last = Object.fromEntries(measureTrends(S()).map((x) => [x.part, x.last.cm]));
+  const sh = sheet({ title: "Today's measurements", body: h`<form id="mf"><p class="muted">In ${lu}. Leave out any you don't track.</p><div class="two">${Object.entries(PARTS).map(([k, t]) => h`<label class="field"><span>${t}</span><input name="${k}" inputmode="decimal" autocomplete="off" placeholder="${last[k] ? `Last ${showLength(last[k], u)}` : ''}"></label>`)}</div></form>`, foot: h`<button class="btn" type="button" data-close>Cancel</button><button class="btn primary" form="mf">Save</button>` });
+  $('[name=waist]', sh.el).focus();
+  $('form', sh.el).addEventListener('submit', (e) => {
+    e.preventDefault(); const values = {};
+    for (const k of Object.keys(PARTS)) { const t = e.target[k].value.trim(); if (!t) continue; const n = Number(t.replace(',', '.')); if (!(n > 0 && n < 400)) { toast(`Check the number for ${PARTS[k].toLowerCase()}`); e.target[k].focus(); return; } values[k] = u === 'lb' ? n * 2.54 : n; }
+    if (!Object.keys(values).length) { toast('Enter at least one'); return; }
+    store.update((s) => addMeasures(s, todayKey(), values), 'Measurements'); sh.close(); route(); undoToast('Measurements saved');
+  });
+}
+function partSheet(part) {
+  const u = U(); const lu = lengthUnit(u); const { list } = measureTrends(S()).find((x) => x.part === part);
+  const sh = sheet({ title: PARTS[part], className: 'wide', body: h`${list.length > 1 ? h`<div id="pt"></div>` : ''}<div class="sizelog">${[...list].reverse().map((m) => h`<div><time>${prettyDate(m.day)}</time><b class="num">${showLength(m.cm, u)} ${lu}</b><button class="icon-btn" data-day="${m.day}" aria-label="Delete the measurement from ${prettyDate(m.day)}">${icon('close')}</button></div>`)}</div>` });
+  if (list.length > 1) dated($('#pt', sh.el), list.map((m) => ({ day: m.day, value: showLength(m.cm, u) })), `${PARTS[part]}, ${lu}`);
+  sh.el.addEventListener('click', (e) => { const d = e.target.closest('[data-day]')?.dataset.day; if (!d) return; store.update((s) => { s.measures = s.measures.filter((m) => m.part !== part || m.day !== d); }, 'Delete'); sh.close(); route(); undoToast('Measurement deleted'); });
 }
 function dated(el, rows, label) {
   const t = (d) => fromKey(d).getTime(); const span = Math.max(1, t(rows.at(-1).day) - t(rows[0].day));
@@ -242,6 +264,7 @@ function settingsSheet() {
 const acts = {
   settings: settingsSheet, routine: () => routineSheet(), plates: platesSheet, finish, open: () => start(null), 'add-live': () => pickExercise(addToLive),
   discard: async () => { if (setCount(S().active) && !await confirmSheet({ title: 'Discard this workout?', text: `${plural(setCount(S().active), 'set')} will be lost.`, action: 'Discard', danger: true })) return; store.update((s) => { s.active = null; }); rest = null; go(''); },
+  measure: measureSheet,
   weigh: async () => { const last = [...S().weights].sort((a, b) => (a.day < b.day ? -1 : 1)).at(-1); const v = await promptSheet({ title: 'Body weight', label: `Today, in ${U()}`, type: 'text', value: last ? show(last.kg, U()) : '' }); const n = parseFloat(String(v).replace(',', '.')); if (!(n > 0 && n < 1500)) { if (v) toast('Enter a number'); return; } store.update((s) => { s.weights = s.weights.filter((x) => x.day !== todayKey()); s.weights.push({ day: todayKey(), kg: toKg(n, U()) }); }); route(); },
 };
 app.addEventListener('click', (e) => {
@@ -252,6 +275,7 @@ app.addEventListener('click', (e) => {
   if (d.start) start(d.start);
   if (d.w) summary(d.w);
   if (d.lift) liftSheet(d.lift);
+  if (d.part) partSheet(d.part);
   if (d.rmenu) { const r = S().routines.find((x) => x.id === d.rmenu); menu(t, [{ label: 'Edit', icon: 'edit', run: () => routineSheet(r.id) }, { label: 'Duplicate', icon: 'copy', run: () => { store.update((s) => s.routines.push({ ...structuredClone(r), id: uid(), name: `${r.name} copy` })); route(); } }, { label: 'Delete', icon: 'trash', danger: true, run: () => { store.update((s) => { s.routines = s.routines.filter((x) => x.id !== r.id); }, 'Delete routine'); route(); undoToast('Routine deleted. Past workouts are kept.'); } }]); }
   if ('tick' in d) tickSet(i, k);
   if ('copy' in d) { const it = S().active.items[i]; const n = it.sets.slice(0, k).filter((x) => !x.warm).length; const p = historyOf(S().workouts, it.ex).at(-1).sets[n]; editSet(i, k, (x) => { x.kg = p.kg; x.reps = p.reps; }); live(); }

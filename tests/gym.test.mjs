@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadBar, oneRep, show, toKg, historyOf, records, advise, warmups, volume } from '../js/lifts.js';
-import { emptyState, makeRoutine, startWorkout, finishWorkout, nextRoutine, weeksInRow, muscleSets, toCsv, STARTERS, exercise, EXERCISES, makeItem } from '../js/gym.js';
+import { emptyState, makeRoutine, startWorkout, finishWorkout, nextRoutine, weeksInRow, muscleSets, toCsv, STARTERS, exercise, EXERCISES, makeItem, addMeasures, measureTrends, showLength, migrate } from '../js/gym.js';
 
 const set = (kg, reps, o = {}) => ({ kg, reps, done: true, warm: false, ...o });
 const wk = (day, sets, ex = 'back-squat', o = {}) => ({ id: day, name: 'W', start: new Date(`${day}T10:00`).getTime(), end: 0, items: [{ ex, sets }], ...o });
@@ -85,4 +85,9 @@ test('weeks in a row, sets per muscle, CSV', () => {
 test('every exercise id is unique and starters use real ones', () => {
   assert.equal(new Set(EXERCISES.map((e) => e.id)).size, EXERCISES.length);
   for (const r of STARTERS) for (const p of r.items) assert.notEqual(exercise(emptyState(), p.ex).name, 'Deleted exercise', p.ex);
+});
+
+test('measurements: one a day per part, with the change since the first', () => {
+  const s = emptyState(); addMeasures(s, '2026-01-10', { waist: 90, arm: 35 }); addMeasures(s, '2026-02-10', { waist: 88 }); addMeasures(s, '2026-02-10', { waist: 87, nose: 5, hips: 0 });
+  const t = measureTrends(s); assert.deepEqual(t.map((x) => [x.part, x.last.cm, x.change]), [['waist', 87, -3], ['arm', 35, null]]); assert.equal(showLength(91.44, 'lb'), 36); assert.equal(showLength(87.25, 'kg'), 87.3); assert.deepEqual(migrate({ v: 1 }).measures, []);
 });
