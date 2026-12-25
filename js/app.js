@@ -5,6 +5,8 @@ import { uid, toKey, todayKey, prettyDate, fromKey, fmtClock, fmtMinutes } from 
 import { show, toKg, fmt, PLATES, loadBar, historyOf, bests, records, volume, setCount, warmups } from './lifts.js';
 import { EXERCISES, MUSCLES, KINDS, STARTERS, COLORS, emptyState, migrate, makeRoutine, exercise, stepFor, makeItem, startWorkout, finishWorkout, nextRoutine, weeksInRow, perWeek, muscleSets, toCsv, addExample, hasExample, dropExample, PARTS, lengthUnit, showLength, addMeasures, measureTrends } from './gym.js';
 import { barbell } from './barbell.js';
+import { createCoach, planText } from './coachroom.js';
+import { nextDay, session, startPlanned, dayOn, loadText, DAYS } from './coach.js';
 
 const first = !localStorage.getItem('hundredweight.v1');
 const store = createStore({ key: 'hundredweight.v1', empty: emptyState, migrate });
@@ -19,11 +21,13 @@ const day = (t) => prettyDate(toKey(new Date(t)));
 const setText = (x, kind) => (kind === 'body' && !x.kg ? `${x.reps}` : `${show(x.kg, U())} × ${x.reps}`);
 const reps = (p) => (p.min === p.max ? p.min : `${p.min} to ${p.max}`);
 
-const chrome = (at, body) => h`<div class="shell"><header class="top"><a class="brand" href="#/">Hundredweight</a><nav class="nav" aria-label="Sections">${[['', 'Train', 'dumbbell'], ['history', 'History', 'calendar'], ['lifts', 'Lifts', 'trophy']].map(([p, t, i]) => h`<a href="#/${p}" ${p === at ? h`aria-current="page"` : ''}>${icon(i)}${t}</a>`)}</nav><button class="icon-btn" data-do="settings" aria-label="Settings" title="Settings">${icon('gear')}</button></header><main>${hasExample(S()) ? h`<div class="eg"><span class="grow">Example workouts are mixed in with yours.</span><button class="btn small" data-do="noexample">Remove them</button></div>` : ''}${body}</main></div>`;
+const chrome = (at, body) => h`<div class="shell"><header class="top"><a class="brand" href="#/">Hundredweight</a><nav class="nav" aria-label="Sections">${[['', 'Train', 'dumbbell'], ['coach', 'Coach', 'flag'], ['history', 'History', 'calendar'], ['lifts', 'Lifts', 'trophy']].map(([p, t, i]) => h`<a href="#/${p}" ${p === at ? h`aria-current="page"` : ''}>${icon(i)}${t}</a>`)}</nav><button class="icon-btn" data-do="settings" aria-label="Settings" title="Settings">${icon('gear')}</button></header><main>${hasExample(S()) ? h`<div class="eg"><span class="grow">Example workouts are mixed in with yours.</span><button class="btn small" data-do="noexample">Remove them</button></div>` : ''}${body}</main></div>`;
+
+const coach = createCoach({ S, store, go, app, chrome });
 
 /* ---------- Train ---------- */
 function train() {
-  const s = S();
+  coach.roll(); const s = S(); const planned = !s.active && nextDay(s); const list = planned ? session(s, planned) : []; const pl = list[0] && exercise(s, list[0].ex);
   const next = nextRoutine(s);
   const top = next && !s.active ? makeItem(s, next.items[0] || {}) : null;
   const lead = next?.items[0] && exercise(s, next.items[0].ex);
@@ -31,6 +35,7 @@ function train() {
   const thisWeek = perWeek(s.workouts, 1)[0].n;
   render(app, chrome('', h`
     ${s.active ? h`<section class="resume"><div class="grow"><b>${s.active.name}</b><div class="num">${plural(setCount(s.active), 'set')} so far</div></div><a class="btn primary" href="#/live">Carry on</a></section>`
+    : planned ? h`<section class="hero">${pl?.kind === 'barbell' ? barbell(list[0].now.kg, s.settings) : ''}<div class="row wrap" style="margin-top:6px"><div class="grow"><h1>${planned.name}</h1><p>From your coach, ${dayOn(s, planned) === (new Date().getDay() + 6) % 7 ? 'for today' : `for ${DAYS[dayOn(s, planned)]}`}. ${pl ? `Opens with ${pl.name.toLowerCase()}${list[0].now.kg ? ` at ${coach.F(list[0].now.kg)}` : ''}.` : ''} <a href="#/coach">See the week</a></p></div><button class="btn primary" style="min-height:58px;padding-inline:32px;font-size:18px" data-planned="${planned.id}">Start</button></div></section>`
     : next ? h`<section class="hero">${lead?.kind === 'barbell' ? barbell(top.sets[0]?.kg || 0, s.settings) : ''}<div class="row wrap" style="margin-top:6px"><div class="grow"><h1>${next.name}</h1><p>${lead ? `Opens with ${lead.name.toLowerCase()}${top.sets[0]?.kg ? ` at ${fmt(top.sets[0].kg, U())}${top.why === 'up' ? ', up from last time' : ''}` : ''}. ` : ''}${thisWeek ? `${plural(thisWeek, 'workout')} this week.` : ''}${weeks > 1 ? ` ${weeks} weeks in a row.` : ''}</p></div><button class="btn primary" style="min-height:58px;padding-inline:32px;font-size:18px" data-start="${next.id}">Start</button></div></section>` : ''}
     <div class="row wrap"><h2 class="grow">Routines</h2><button class="btn small" data-do="open" ${s.active ? 'disabled' : ''}>Open workout</button><button class="btn small" data-do="routine">${icon('plus')}New routine</button></div>
     <div class="routines">${s.routines.map((r) => h`<article class="routine" style="--c:var(--${r.color})"><header><h2>${r.name}</h2><button class="icon-btn" data-rmenu="${r.id}" aria-label="More for ${r.name}">${icon('more')}</button></header><ul>${r.items.map((p) => h`<li><span>${exercise(s, p.ex).name}</span><span class="num">${p.sets} × ${reps(p)}</span></li>`)}</ul><button class="btn" data-start="${r.id}" ${s.active ? 'disabled' : ''}>Start</button></article>`)}</div>
@@ -106,10 +111,10 @@ function live() {
 function lift(it, i, now) {
   const s = S(); const ex = exercise(s, it.ex); const hist = historyOf(s.workouts, it.ex); const last = hist.at(-1);
   const next = it.sets.find((x) => !x.done) || it.sets.at(-1);
-  const tip = { up: 'All reps last time, so the weight goes up.', down: 'Missed reps twice, so back off and build up.', same: 'Same weight: aim for more reps.' }[it.why];
+  const tip = it.tip ? loadText(it.tip, { ...it.plan, ex: it.ex }, coach.F) : { up: 'All reps last time, so the weight goes up.', down: 'Missed reps twice, so back off and build up.', same: 'Same weight: aim for more reps.' }[it.why];
   let n = 0;
   return h`<section class="lift ${now ? 'now' : ''}" data-item="${i}"><header><button class="name" data-lift="${it.ex}">${ex.name}</button><button class="icon-btn" data-imenu="${i}" aria-label="More for ${ex.name}">${icon('more')}</button></header>
-    <p class="tipline">${it.plan ? h`<b class="num">${it.plan.sets} × ${reps(it.plan)}</b> ` : ''}${tip || (last ? '' : 'First time. Pick a weight you could lift a few more times.')}</p>
+    <p class="tipline">${it.plan ? h`<b class="num">${planText({ ...it.plan, ex: it.ex })}</b> ` : ''}${tip || (last ? '' : 'First time. Pick a weight you could lift a few more times.')}</p>
     ${now && ex.kind === 'barbell' && next ? h`<div data-bar>${barbell(next.kg, s.settings)}</div>` : ''}
     <div class="sets"><span class="hd">Set</span><span class="hd">Last time</span><span class="hd">${ex.kind === 'body' ? `+ ${U()}` : U()}</span><span class="hd">Reps</span><span class="hd">Done</span>
     ${it.sets.map((x, k) => { if (!x.warm) n += 1; const p = x.warm ? null : last?.sets[n - 1]; return h`<button class="k ${x.warm ? 'warm' : ''}" data-smenu data-i="${i}" data-k="${k}" aria-label="Set ${k + 1} options">${x.warm ? 'Warm' : n}</button>
@@ -184,8 +189,10 @@ function summary(id, fresh) {
   const w = S().workouts.find((x) => x.id === id); const u = U();
   const prs = w.items.flatMap((it) => it.sets.filter((x) => x.pr).map((x) => `${exercise(S(), it.ex).name} ${setText(x)}`));
   const sh = sheet({ title: fresh ? 'Workout saved' : w.name, body: h`<div class="facts" style="padding:0;background:none"><div><b class="num">${Math.round(show(volume(w), u)).toLocaleString()}</b><span>${u} lifted</span></div><div><b>${setCount(w)}</b><span>working sets</span></div><div><b>${fmtMinutes(Math.max(1, (w.end - w.start) / 60000))}</b><span>${day(w.start)}</span></div></div>
+    ${fresh && w.day && S().coach?.plan ? coach.feltBox() : ''}
     ${prs.length ? h`<p><span class="pr">${plural(prs.length, 'record')}</span> ${prs.join(', ')}</p>` : ''}
-    <div>${w.items.map((it) => h`<div style="padding:9px 0;border-top:1px solid var(--line)"><b>${exercise(S(), it.ex).name}</b><div class="num muted">${it.sets.map((x) => `${setText(x, exercise(S(), it.ex).kind)}${x.warm ? ' (warm-up)' : ''}`).join(', ')}</div></div>`)}</div>`, foot: h`${fresh ? '' : h`<button class="btn quiet push" data-x="del">Delete</button>`}<button class="btn primary" data-close>Done</button>` });
+    <div>${w.items.map((it) => h`<div style="padding:9px 0;border-top:1px solid var(--line)"><b>${exercise(S(), it.ex).name}</b><div class="num muted">${it.sets.map((x) => `${setText(x, exercise(S(), it.ex).kind)}${x.warm ? ' (warm-up)' : ''}`).join(', ')}</div></div>`)}</div>`, foot: h`${fresh ? '' : h`<button class="btn quiet push" data-x="del">Delete</button>`}<button class="btn primary" data-close>Done</button>`, onClose: () => { if (fresh) route(); } });
+  coach.wireFelt(sh, id);
   $('[data-x=del]', sh.el)?.addEventListener('click', () => { store.update((s) => { s.workouts = s.workouts.filter((x) => x.id !== id); }, 'Delete'); sh.close(); route(); undoToast('Workout deleted'); });
 }
 function historyPage() {
@@ -249,7 +256,8 @@ function platesSheet() {
 }
 function settingsSheet() {
   const s = S().settings;
-  const sh = sheet({ title: 'Settings', body: h`<div class="settings"><div class="setting"><b>Theme</b>${segmented('theme', s.theme, [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}</div><div class="setting"><div><b>Units</b><p>Past workouts convert too.</p></div>${segmented('unit', s.unit, [['kg', 'kg'], ['lb', 'lb']])}</div><div class="setting"><b>Bar weight (<span id="bu">${s.unit}</span>)</b><input type="number" id="bar" min="0" max="100" step="any" value="${s.bar[s.unit]}" style="width:100px"></div><label class="setting"><b>Sound when rest ends</b><input type="checkbox" id="snd" ${s.sound ? 'checked' : ''}></label><div class="setting"><div><b>Export</b><p>Every set as a spreadsheet file.</p></div><button class="btn small" data-x="csv">Export CSV</button></div><div class="setting"><div><b>Backup</b><p>Workouts live only in this browser.</p></div><div class="row"><button class="btn small" data-x="b">Back up</button><button class="btn small" data-x="r">Restore</button></div></div><div class="setting"><div><b>Keys</b><p>1, 2 and 3 switch screens, S starts the next workout and P opens the plate calculator. During a workout, Enter ticks off a set, A adds an exercise and R skips the rest.</p></div></div></div>`, onClose: () => route() });
+  const sh = sheet({ title: 'Settings', body: h`<div class="settings"><div class="setting"><b>Theme</b>${segmented('theme', s.theme, [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}</div><div class="setting"><div><b>Units</b><p>Past workouts convert too.</p></div>${segmented('unit', s.unit, [['kg', 'kg'], ['lb', 'lb']])}</div><div class="setting"><b>Bar weight (<span id="bu">${s.unit}</span>)</b><input type="number" id="bar" min="0" max="100" step="any" value="${s.bar[s.unit]}" style="width:100px"></div><label class="setting"><b>Sound when rest ends</b><input type="checkbox" id="snd" ${s.sound ? 'checked' : ''}></label>${coach.settingsRow()}<div class="setting"><div><b>Export</b><p>Every set as a spreadsheet file.</p></div><button class="btn small" data-x="csv">Export CSV</button></div><div class="setting"><div><b>Backup</b><p>Workouts live only in this browser.</p></div><div class="row"><button class="btn small" data-x="b">Back up</button><button class="btn small" data-x="r">Restore</button></div></div><div class="setting"><div><b>Keys</b><p>1 to 4 switch screens, S starts the next workout and P opens the plate calculator. During a workout, Enter ticks off a set, A adds an exercise and R skips the rest.</p></div></div></div>`, onClose: () => route() });
+  coach.wireSettings(sh);
   sh.el.addEventListener('change', (e) => store.update((st) => { if (e.target.id === 'bar') st.settings.bar[st.settings.unit] = Math.min(100, Math.max(0, +e.target.value || 0)); if (e.target.id === 'snd') st.settings.sound = e.target.checked; }));
   sh.el.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-seg]'); const x = e.target.closest('[data-x]')?.dataset.x;
@@ -269,8 +277,9 @@ const acts = {
 };
 app.addEventListener('click', (e) => {
   const t = e.target.closest('button');
-  if (!t) return;
-  const d = t.dataset; const i = +d.i; const k = +d.k;
+  if (!t || coach.click(e)) return;
+  const d = t.dataset; const i = +d.i;
+  if (d.planned) { store.update((s) => startPlanned(s, s.coach.plan.days.find((x) => x.id === d.planned))); go('live'); } const k = +d.k;
   if (d.do) acts[d.do]();
   if (d.start) start(d.start);
   if (d.w) summary(d.w);
@@ -314,9 +323,9 @@ document.addEventListener('keydown', (e) => {
   }
   if (isTyping(e)) return;
   const key = e.key.toLowerCase();
-  if ('123'.includes(key)) go(['', 'history', 'lifts'][key - 1]);
+  if ('1234'.includes(key)) go(['', 'coach', 'history', 'lifts'][key - 1]);
   if (key === 'p') platesSheet();
-  if (key === 's' && !training) { if (S().active) go('live'); else { const r = nextRoutine(S()); if (r) start(r.id); } }
+  if (key === 's' && !training) { if (S().active) go('live'); else { const d = nextDay(S()); const r = nextRoutine(S()); if (d) { store.update((s) => startPlanned(s, s.coach.plan.days.find((x) => x.id === d.id))); go('live'); } else if (r) start(r.id); } }
   if (key === 'a' && training) { e.preventDefault(); pickExercise(addToLive); }
   if (key === 'r' && training && rest) { rest = null; tick(); }
 });
@@ -325,7 +334,7 @@ function route() {
   applyTheme(S().settings.theme);
   const v = location.hash.split('/')[1] || '';
   if (v !== 'live') lock?.release();
-  ({ live, history: historyPage, lifts: liftsPage }[v] || train)();
+  ({ live, history: historyPage, lifts: liftsPage, coach: () => (location.hash === '#/coach/setup' ? coach.setup() : coach.page()) }[v] || train)();
 }
 addEventListener('popstate', () => { scrollTo(0, 0); route(); });
 addEventListener('store:save-error', () => toast("This browser is out of space, so that wasn't saved. Back up now."));

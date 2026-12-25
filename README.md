@@ -4,19 +4,19 @@
 
 # Hundredweight
 
-**A lifting log that loads the bar for you.**
+**A lifting log that loads the bar for you, with a coach that plans your weeks and listens when you say how they went.**
 
 Free, works offline, installs to your home screen, and needs no account.
 
 [**Open Hundredweight →**](https://avishjain1.github.io/workout-tracker/)
 
-<img src="docs/screenshots/live.png" width="760" alt="A workout in progress with the bar loaded and rest timer running">
+<img src="docs/screenshots/coach.png" width="760" alt="The coach's plan for the week, and the chat">
 
 </div>
 
 ## Why
 
-Workout apps love feeds, coaches and subscriptions. In the gym you need three things: what you did last time, what to lift now, and which plates to grab. Hundredweight shows all three on one screen, with the bar drawn in competition plate colours.
+Workout apps love feeds and subscriptions. In the gym you need three things: what you did last time, what to lift now, and which plates to grab. Hundredweight shows all three on one screen, with the bar drawn in competition plate colours. If you'd like a plan too, its coach writes one from your details and your goal, tells you why it chose each lift, and changes it when you say "make Thursday easier". It all runs on your device.
 
 ## Features
 
@@ -28,6 +28,15 @@ Workout apps love feeds, coaches and subscriptions. In the gym you need three th
 - Swap, add or reorder exercises mid-workout; the workout survives a closed tab
 - The screen stays awake
 
+**The coach**
+- A weekly plan from your age, height and weight, plus whatever else you want to add: experience, days, time, equipment, injuries, what you lift now
+- Five goals (muscle, strength, fat loss, athletic, general health), with an optional target lift, weight range or waist size
+- Weights worked out from your maxes, which follow what you actually lift. No numbers yet? The first week finds them.
+- Three weeks that build, then an easier one
+- One plain line on why each exercise and each weight was chosen
+- After a session, say if it was too easy, about right, too hard, or if something hurt, and the plan changes
+- Type to it: "I only have 30 minutes today", "my shoulder hurts on bench", "swap lunges for step-ups", "I'm travelling, just dumbbells". Every change can be undone.
+
 **Progression**
 - Hit every rep and the weight goes up next time. Miss twice running and it backs off 10%.
 - New records are spotted as you tick the set: heaviest, best estimated max, most reps
@@ -38,11 +47,12 @@ Workout apps love feeds, coaches and subscriptions. In the gym you need three th
 - Sets per muscle over four weeks, workouts per week, body weight
 - Body measurements, from waist to calf, each with its own chart
 - A plate calculator, kilograms or pounds, and any bar weight
-- 48 built-in exercises, plus your own
+- 75 built-in exercises, plus your own
 - CSV export, backup and restore, light and dark themes
 
 ## Screenshots
 
+<img src="docs/screenshots/live.png" width="" alt="A workout in progress with the bar loaded and rest timer running">
 <img src="docs/screenshots/train.png" width="420" alt="The next routine">
 <img src="docs/screenshots/lift.png" width="420" alt="Strength over time for one lift">
 <img src="docs/screenshots/measure.png" width="420" alt="Waist measurements over time">
@@ -51,11 +61,30 @@ Workout apps love feeds, coaches and subscriptions. In the gym you need three th
 <img src="docs/screenshots/phone-train.png" width="200" alt="The next routine on a phone">
 <img src="docs/screenshots/phone-live.png" width="200" alt="Logging sets on a phone">
 
+## How the coach stays careful
+
+- **Pain:** it takes out the exercises that load the sore area, swaps in others, and points you to a doctor or physio if it goes on. It never says to train through it. Chest pain, fainting or numbness gets one answer: stop, and get medical help.
+- **Weight goals:** it won't aim below a body mass index (BMI) of 18.5, and slows down any goal that needs more than about 1% of body weight a week. Under 18s don't get weight or waist targets at all.
+- **These rules always run on the device**, before anything else reads the message.
+
+It follows general training principles. It isn't medical advice.
+
+## Claude for the chat (optional)
+
+The chat works offline with written rules. If you add your own Anthropic API key in **Settings**, Claude answers instead, so you can type anything. Then:
+
+- your messages, profile, plan and recent lifts are sent to Anthropic, who keep them for up to 30 days, and each message costs you a little
+- the key is stored only in this browser, and never goes into backups or exports
+- Claude can only ask for changes the app already knows how to make, and each one is checked first
+- messages about pain, illness or fast weight loss are still answered by the rules
+
+It uses Claude Opus 5.6 unless you pick a cheaper model. If its safety filter declines a message, Anthropic's API may hand that message to another Claude model.
+
 ## Keyboard shortcuts
 
 | Key | Action |
 | --- | --- |
-| `1` `2` `3` | Train, History, Lifts |
+| `1` `2` `3` `4` | Train, Coach, History, Lifts |
 | `S` | Start the next workout, or carry on with this one |
 | `P` | Plate calculator |
 | `Enter` | In a workout, tick off a set and move to the next |
@@ -71,6 +100,11 @@ Plain HTML, CSS and JavaScript modules, with no framework, build step or depende
 ```
 js/lifts.js      units, plates, estimated max, records, progression (pure logic, tested)
 js/gym.js        exercises, routines, workouts, CSV (tested)
+js/body.js       profile checks, healthy goals (tested)
+js/coach.js      builds the plan, works out weights, makes changes (tested)
+js/talk.js       reads what you type to the coach (tested)
+js/coachroom.js  the coach's screens
+js/claude.js     the optional Claude connection (tested)
 js/barbell.js    draws the loaded bar
 js/charts.js     bar and line charts in SVG
 js/app.js        screens, rest timer and events
@@ -86,7 +120,8 @@ sw.js            offline cache
 
 - The rest timer can only sound while the app is open. A phone with its screen off may delay it.
 - Workouts live in this browser. Use **Settings → Back up** to keep a copy or move to another device.
-- Suggested weights follow simple rules. They aren't medical or coaching advice.
+- The coach can't see your form or feel your joints. Suggested weights follow rules, so change any that look wrong.
+- Weights for lifts you haven't logged are guessed from your other lifts, on the low side.
 
 ## Run it locally
 

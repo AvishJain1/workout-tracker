@@ -12,7 +12,10 @@ export const EXERCISES = [
   ...list('Chest', 'barbell', 'Bench press, Incline bench press, Close-grip bench press'), ...list('Chest', 'dumbbell', 'Dumbbell bench press, Dumbbell fly'), ...list('Chest', 'machine', 'Cable fly, Chest press'), ...list('Chest', 'body', 'Push-up, Dip'),
   ...list('Shoulders', 'barbell', 'Overhead press, Push press'), ...list('Shoulders', 'dumbbell', 'Dumbbell shoulder press, Lateral raise, Rear delt fly'),
   ...list('Arms', 'barbell', 'Barbell curl, Skull crusher'), ...list('Arms', 'dumbbell', 'Dumbbell curl, Hammer curl'), ...list('Arms', 'machine', 'Triceps pushdown, Cable curl'),
-  ...list('Core', 'body', 'Hanging leg raise, Sit-up, Ab wheel, Back extension'), ...list('Core', 'machine', 'Cable crunch'),
+  ...list('Core', 'body', 'Hanging leg raise, Sit-up, Ab wheel, Back extension'), ...list('Core', 'machine', 'Cable crunch, Pallof press'),
+  ...list('Legs', 'dumbbell', 'Dumbbell Romanian deadlift, Dumbbell lunge, Dumbbell hip thrust, Dumbbell calf raise'), ...list('Legs', 'body', 'Bodyweight squat, Reverse lunge, Glute bridge, Single-leg glute bridge, Single-leg Romanian deadlift, Standing calf raise, Squat jump, Skater jump'),
+  ...list('Back', 'machine', 'Assisted pull-up, Chest-supported row'), ...list('Back', 'body', 'Superman pull, Reverse snow angel'), ...list('Chest', 'dumbbell', 'Incline dumbbell press, Dumbbell floor press'), ...list('Chest', 'body', 'Incline push-up'),
+  ...list('Shoulders', 'barbell', 'Landmine press'), ...list('Shoulders', 'body', 'Pike push-up'), ...list('Arms', 'dumbbell', 'Overhead triceps extension'), ...list('Arms', 'body', 'Close-grip push-up'), ...list('Core', 'body', 'Dead bug, Bird dog, Side plank lift'),
 ];
 export const MUSCLES = ['Legs', 'Back', 'Chest', 'Shoulders', 'Arms', 'Core'];
 export const KINDS = { barbell: 'Barbell', dumbbell: 'Dumbbell', machine: 'Machine or cable', body: 'Bodyweight' };
@@ -24,8 +27,8 @@ export const STARTERS = [
 ];
 export const COLORS = ['red', 'blue', 'yellow', 'green', 'black'];
 
-export const emptyState = () => ({ v: 1, routines: [], workouts: [], custom: [], weights: [], measures: [], active: null, settings: { theme: 'auto', unit: 'kg', sound: true, bar: { kg: 20, lb: 45 } } });
-export function migrate(s) { const e = emptyState(); s.settings = { ...e.settings, ...s.settings }; s.measures ||= []; return s; }
+export const emptyState = () => ({ v: 1, routines: [], workouts: [], custom: [], weights: [], measures: [], active: null, coach: null, settings: { theme: 'auto', unit: 'kg', sound: true, bar: { kg: 20, lb: 45 } } });
+export function migrate(s) { const e = emptyState(); s.settings = { ...e.settings, ...s.settings }; s.measures ||= []; s.coach ||= null; return s; }
 export const makeRoutine = (r) => ({ id: uid(), name: '', color: 'red', items: [], ...r });
 export const exercise = (s, id) => EXERCISES.find((e) => e.id === id) || s.custom.find((e) => e.id === id) || { id, name: 'Deleted exercise', muscle: 'Core', kind: 'machine' };
 
@@ -47,9 +50,9 @@ export function finishWorkout(s, now = Date.now()) {
   const a = s.active;
   s.active = null;
   if (!a) return null;
-  const items = a.items.map(({ ex, sets }) => ({ ex, sets: sets.filter((x) => x.done).map(({ kg, reps, warm, pr }) => ({ kg, reps, warm, done: true, ...(pr ? { pr } : {}) })) })).filter((it) => it.sets.length);
+  const items = a.items.map(({ ex, sets, plan: p }) => ({ ex, ...(p?.rpe ? { rpe: p.rpe, min: p.min, max: p.max, want: p.sets, ...(p.easy ? { easy: true } : {}) } : {}), sets: sets.filter((x) => x.done).map(({ kg, reps, warm, pr }) => ({ kg, reps, warm, done: true, ...(pr ? { pr } : {}) })) })).filter((it) => it.sets.length);
   if (!items.length) return null;
-  const w = { id: a.id, name: a.name, routine: a.routine, start: a.start, end: now, items };
+  const w = { id: a.id, name: a.name, routine: a.routine, start: a.start, end: now, ...(a.day ? { day: a.day } : {}), items };
   s.workouts.push(w);
   s.workouts.sort((x, y) => x.start - y.start);
   return w;

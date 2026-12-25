@@ -1,7 +1,7 @@
 {
-  "name": "Hundredweight: lifting log",
+  "name": "Hundredweight: lifting log and coach",
   "short_name": "Hundredweight",
-  "description": "Log lifts, load the bar and see your strength grow. Free, offline, no account.",
+  "description": "Log lifts, load the bar, and get a training plan that changes when you tell it how things went. Free, offline, no account.",
   "start_url": "./",
   "scope": "./",
   "id": "./",

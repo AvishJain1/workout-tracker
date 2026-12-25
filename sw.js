@@ -1,6 +1,6 @@
 // Offline support: cache the whole app on install and serve it from the cache.
 // Change VERSION whenever a file changes, so installed copies pick up the update.
-const VERSION = 'hundredweight-252c92d8';
+const VERSION = 'hundredweight-2b735fd2';
 const PREFIX = 'hundredweight-';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
@@ -13,12 +13,17 @@ const SHELL = [
   'icons/icon.svg',
   'js/app.js',
   'js/barbell.js',
+  'js/body.js',
   'js/charts.js',
+  'js/claude.js',
+  'js/coach.js',
+  'js/coachroom.js',
   'js/dates.js',
   'js/gym.js',
   'js/icons.js',
   'js/lifts.js',
   'js/store.js',
+  'js/talk.js',
   'js/ui.js',
 ];
 
