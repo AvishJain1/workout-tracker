@@ -1,6 +1,6 @@
 // Offline support: cache the whole app on install and serve it from the cache.
 // Change VERSION whenever a file changes, so installed copies pick up the update.
-const VERSION = 'hundredweight-d16f84d9';
+const VERSION = 'hundredweight-d3a2695c';
 const PREFIX = 'hundredweight-';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
@@ -12,21 +12,26 @@ const SHELL = [
   'icons/icon-maskable-512.png',
   'icons/icon.svg',
   'js/app.js',
+  'js/ask.js',
   'js/barbell.js',
   'js/body.js',
   'js/charts.js',
+  'js/chat.js',
   'js/claude.js',
   'js/coach.js',
   'js/coachroom.js',
   'js/dates.js',
   'js/gym.js',
   'js/icons.js',
+  'js/know.js',
   'js/lifts.js',
+  'js/localai.js',
   'js/steps.js',
   'js/store.js',
   'js/talk.js',
   'js/tour.js',
   'js/ui.js',
+  'js/words.js',
 ];
 
 self.addEventListener('install', (e) => {

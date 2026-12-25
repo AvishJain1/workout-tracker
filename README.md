@@ -36,6 +36,7 @@ Workout apps love feeds and subscriptions. In the gym you need three things: wha
 - One plain line on why each exercise and each weight was chosen
 - After a session, say if it was too easy, about right, too hard, or if something hurt, and the plan changes
 - Type to it: "I only have 30 minutes today", "my shoulder hurts on bench", "swap lunges for step-ups", "I'm travelling, just dumbbells". Every change can be undone.
+- Ask it anything about training: 184 written answers, and how to do 75 exercises, found however you word the question, typos included. It's free, works offline and needs no account.
 
 **Progression**
 - Hit every rep and the weight goes up next time. Miss twice running and it backs off 10%.
@@ -55,6 +56,7 @@ New here? A guided tour starts the first time you open it, and lives in Settings
 
 ## Screenshots
 
+<img src="docs/screenshots/chat.png" width="420" alt="Asking the coach a question">
 <img src="docs/screenshots/live.png" width="" alt="A workout in progress with the bar loaded and rest timer running">
 <img src="docs/screenshots/train.png" width="420" alt="The next routine">
 <img src="docs/screenshots/lift.png" width="420" alt="Strength over time for one lift">
@@ -72,9 +74,19 @@ New here? A guided tour starts the first time you open it, and lives in Settings
 
 It follows general training principles. It isn't medical advice.
 
+## How the chat works
+
+It isn't an AI. It works out whether you're asking for a change or asking a question, then uses fixed rules for the change or finds the closest written answer. On questions worded in ways it hadn't seen, it got 81% right first time, and in 88% the right answer was among its suggestions. If it doesn't know, it says so.
+
+There are three ways to go further, all optional:
+
+- **The AI in your browser.** Chrome 148 or later on a computer has one built in. It's free and runs on the device, but it needs about 22 GB of free space and a fairly strong computer. Turn it on in **Settings**. It only gets questions the written answers don't cover, never ones about pain, medicines or eating less, and it can't change your plan.
+- **Another chatbot.** One press copies a summary of your plan to paste into any chatbot you use. Your age, height and weight are left out.
+- **Claude, with your own key.** See below.
+
 ## Claude for the chat (optional)
 
-The chat works offline with written rules. If you add your own Anthropic API key in **Settings**, Claude answers instead, so you can type anything. Then:
+If you add your own Anthropic API key in **Settings**, Claude answers instead, so you can type anything. Then:
 
 - your messages, profile, plan and recent lifts are sent to Anthropic, who keep them for up to 30 days, and each message costs you a little
 - the key is stored only in this browser, and never goes into backups or exports
@@ -105,7 +117,11 @@ js/lifts.js      units, plates, estimated max, records, progression (pure logic,
 js/gym.js        exercises, routines, workouts, CSV (tested)
 js/body.js       profile checks, healthy goals (tested)
 js/coach.js      builds the plan, works out weights, makes changes (tested)
-js/talk.js       reads what you type to the coach (tested)
+js/talk.js       reads changes you ask the coach for (tested)
+js/chat.js       decides what a message means, and replies (tested)
+js/ask.js        finds the answer that fits a question (tested)
+js/know.js       184 written answers     js/words.js  words that mean the same
+js/localai.js    the browser's own AI, if it has one (tested)
 js/coachroom.js  the coach's screens
 js/claude.js     the optional Claude connection (tested)
 js/barbell.js    draws the loaded bar

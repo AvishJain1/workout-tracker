@@ -181,7 +181,8 @@ export function startPlanned(s, day, now = Date.now(), today = todayKey()) {
 }
 
 /* ---------- Changing it ---------- */
-const name = (s, ex) => exercise(s, ex).name.toLowerCase(); const jointsOf = (ex) => new Set(Object.values(SLOTS).flatMap((x) => x.opts.filter((o) => o.ex === ex).flatMap((o) => o.joints))); export const loads = (ex, area) => jointsOf(ex).has(area);
+/** An exercise's name inside a sentence. */
+export const lower = (t) => t.toLowerCase().replace(/\b(romanian|pallof)\b/g, (w) => w[0].toUpperCase() + w.slice(1)); const name = (s, ex) => lower(exercise(s, ex).name); const jointsOf = (ex) => new Set(Object.values(SLOTS).flatMap((x) => x.opts.filter((o) => o.ex === ex).flatMap((o) => o.joints))); export const loads = (ex, area) => jointsOf(ex).has(area);
 const slotOf = (ex) => Object.keys(SLOTS).find((k) => SLOTS[k].opts.some((o) => o.ex === ex));
 /** Puts another exercise in place of one, everywhere or on one day. Returns the new one's id, or null if it had to go. */
 export function swapOut(s, ex, { to = null, day = null } = {}) {
